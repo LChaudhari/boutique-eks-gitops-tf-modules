@@ -18,7 +18,7 @@ spec:
   goTemplateOptions: ["missingkey=error"]
   generators:
     - git:
-        repoURL: https://github.com/LChaudhari/devops-ai-aws-k8s-tf.git
+        repoURL: https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git
         revision: main
         files:
           - path: "helm/apps/*.yaml"
@@ -30,13 +30,13 @@ spec:
       # Multi-source: source #1 is the chart; source #2 (ref: values) exposes the
       # repo so the chart can read a valueFile that lives OUTSIDE the chart dir.
       sources:
-        - repoURL: https://github.com/LChaudhari/devops-ai-aws-k8s-tf.git
+        - repoURL: https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git
           targetRevision: main
           path: helm/charts/microservice-app
           helm:
             valueFiles:
               - "$values/helm/apps/{{ .appName }}.yaml"
-        - repoURL: https://github.com/LChaudhari/devops-ai-aws-k8s-tf.git
+        - repoURL: https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git
           targetRevision: main
           ref: values
       destination:

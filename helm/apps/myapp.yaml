@@ -1,0 +1,118 @@
+# =============================================================================
+# myapp — app instance of the generic microservice-app chart.
+# DATA ONLY. The ApplicationSet turns every helm/apps/*.yaml into one ArgoCD
+# Application, so committing this file deploys the app.
+#
+# Topology: 2-tier + external DB (AWS RDS)
+#   browser ──HTTPS──▶ ALB (host: app.example.com)
+#        path /    ─▶ frontend Service
+#        path /api ─▶ backend  Service ─▶ RDS Postgres (private subnets)
+#
+# SEPARATE REPOS: the frontend and backend live in their own git repos. Each
+# repo's CI pushes its image to its ECR repo and bumps ITS OWN per-service `tag`
+# below (not the shared global.imageTag) — see examples/app-repo-ci/.
+#
+# ---- EDIT THESE before first deploy -----------------------------------------
+#   global.registry        -> your ECR host (account + region)
+#   ingress.host           -> your real domain (must match an ACM SAN)
+#   database.host          -> your RDS endpoint (informational; real DSN is in SM)
+#   services[].image       -> your ECR repo names, if different
+# =============================================================================
+appName: myapp
+
+global:
+  namespace: myapp
+  registry: <ACCOUNT_ID>.dkr.ecr.us-west-2.amazonaws.com   # ← your ECR host
+  imageTag: latest        # fallback only; each service sets its own tag below
+
+# Plaintext Secret OFF — credentials come from AWS Secrets Manager via ESO.
+secret:
+  enabled: false
+  name: myapp-secrets
+
+# --- Secrets from AWS Secrets Manager (via External Secrets Operator) ---------
+# Create the AWS SM secret (in the region you deployed to) with at least:
+#   aws secretsmanager create-secret --name myapp/app-secrets --region us-west-2 \
+#     --secret-string '{"POSTGRES_URL":"postgres://myapp:<pw>@<rds-endpoint>:5432/myapp?sslmode=require"}'
+externalSecret:
+  enabled: true
+  secretStoreRef:
+    name: aws-secretsmanager        # matches cluster_secret_store_name in Terraform
+    kind: ClusterSecretStore
+  target:
+    name: myapp-secrets             # same name the backend references
+  dataFrom:
+    - extract:
+        key: myapp/app-secrets      # AWS SM secret id holding the keys as JSON
+
+services:
+  # --- Backend (its own repo) -------------------------------------------------
+  - name: backend
+    image: myapp-backend            # ECR repo name
+    tag: latest                     # ← backend repo CI bumps this (per-service)
+    port: 8080
+    monitored: false                # set true + add serviceMonitor if it exposes /metrics
+    env:
+      PORT: "8080"
+    envFromSecret:
+      - name: POSTGRES_URL          # env var the backend reads
+        key: POSTGRES_URL           # key inside the myapp-secrets Secret
+
+  # --- Frontend (its own repo) ------------------------------------------------
+  - name: frontend
+    image: myapp-frontend           # ECR repo name
+    tag: latest                     # ← frontend repo CI bumps this (per-service)
+    port: 3000
+
+# --- Ingress (one ALB, domain + HTTPS) ---------------------------------------
+# host must match a SAN on the ACM cert Terraform issued (apex or *.example.com).
+ingress:
+  enabled: true
+  name: myapp
+  className: alb
+  host: app.example.com             # ← your domain
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: myapp
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/healthcheck-path: /
+  rules:
+    - path: /api
+      pathType: Prefix
+      service: backend
+      port: 8080
+    - path: /
+      pathType: Prefix
+      service: frontend
+      port: 3000
+
+serviceMonitor:
+  enabled: false
+
+# One baseline NetworkPolicy for every pod in the namespace: default-deny ingress,
+# allow intra-namespace (frontend->backend) + the ALB (target-type: ip hits pod IPs
+# from inside the VPC). Egress stays open so the backend reaches RDS + Secrets Manager.
+# Enforced only because the vpc-cni add-on now has enableNetworkPolicy = true.
+networkPolicy:
+  enabled: true
+  allowIntraNamespace: true
+  allowMonitoring: false
+  allowIngressCidrs:
+    - 10.0.0.0/8                    # covers stage (10.10/16) and prod (10.20/16) VPCs
+
+# --- Database: external (AWS RDS) --------------------------------------------
+# mode: external => chart renders NO in-cluster Postgres. The backend connects
+# purely via POSTGRES_URL from the AWS SM secret above. host/port here are only
+# documentation. Load schema/seed into RDS once, out-of-band (deploy-helm.md §6).
+database:
+  enabled: true
+  mode: external
+  host: myapp.abc123.us-west-2.rds.amazonaws.com   # ← your RDS endpoint
+  port: 5432
+  user: myapp
+  passwordSecret: myapp-secrets
+  passwordKey: POSTGRES_PASSWORD
+  seed:
+    enabled: false

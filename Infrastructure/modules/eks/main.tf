@@ -226,7 +226,7 @@ resource "aws_eks_addon" "vpc_cni" {
   # NetworkPolicy objects (e.g. the chart's per-app baseline policy) are actually
   # applied. Without this, policies are created but silently ignored on EKS.
   configuration_values = jsonencode({
-    enableNetworkPolicy = "false"
+    enableNetworkPolicy = "true"
   })
 }
 

@@ -28,6 +28,11 @@ output "oidc_provider_url" {
   value       = local.oidc_issuer
 }
 
+output "cluster_security_group_id" {
+  description = "EKS-managed cluster security group (attached to every managed node); source RDS ingress from this"
+  value       = aws_eks_cluster.eks.vpc_config[0].cluster_security_group_id
+}
+
 output "node_group_name" {
   description = "Managed node group name"
   value       = aws_eks_node_group.node_group.node_group_name

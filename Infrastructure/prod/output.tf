@@ -37,3 +37,8 @@ output "acm_certificate_arn" {
   description = "Validated ACM certificate ARN (null in domainless mode)"
   value       = one(module.dns[*].acm_certificate_arn)
 }
+
+output "rds_endpoint" {
+  description = "RDS Postgres endpoint hostname (null when enable_rds = false)"
+  value       = var.enable_rds ? module.rds[0].db_endpoint : null
+}

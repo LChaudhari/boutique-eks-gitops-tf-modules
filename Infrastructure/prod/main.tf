@@ -78,6 +78,31 @@ module "ecr" {
 }
 
 # ---------------------------------------------------------------------------
+# RDS Postgres (optional) — private subnets, reachable only from EKS nodes
+# ---------------------------------------------------------------------------
+module "rds" {
+  source = "../modules/rds"
+  count  = var.enable_rds ? 1 : 0
+
+  identifier                 = var.rds_identifier
+  db_name                    = var.rds_db_name
+  engine_version             = var.rds_engine_version
+  instance_class             = var.rds_instance_class
+  allocated_storage          = var.rds_allocated_storage
+  multi_az                   = var.rds_multi_az
+  master_username            = var.rds_master_username
+  master_password            = var.rds_master_password
+  deletion_protection        = var.rds_deletion_protection
+  skip_final_snapshot        = var.rds_skip_final_snapshot
+  vpc_id                     = module.vpc.vpc_id
+  subnet_ids                 = module.vpc.private_subnet_ids
+  allowed_security_group_ids = [module.eks.cluster_security_group_id]
+  tags                       = local.common_tags
+
+  depends_on = [module.eks]
+}
+
+# ---------------------------------------------------------------------------
 # Kubernetes / Helm providers (exec auth so the token can't expire mid-apply)
 # ---------------------------------------------------------------------------
 provider "kubernetes" {

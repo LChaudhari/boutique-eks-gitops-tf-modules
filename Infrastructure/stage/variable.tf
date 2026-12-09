@@ -165,3 +165,71 @@ variable "cluster_secret_store_name" {
   type        = string
   default     = "aws-secretsmanager"
 }
+
+# --- RDS (optional managed Postgres) ---
+variable "enable_rds" {
+  description = "Create a managed RDS Postgres instance (modules/rds). Leave false for the in-cluster DB path."
+  type        = bool
+  default     = false
+}
+
+variable "rds_identifier" {
+  description = "RDS instance identifier"
+  type        = string
+  default     = "app-db"
+}
+
+variable "rds_db_name" {
+  description = "Initial database name created on the instance"
+  type        = string
+  default     = "appdb"
+}
+
+variable "rds_engine_version" {
+  description = "Postgres major version"
+  type        = string
+  default     = "16"
+}
+
+variable "rds_instance_class" {
+  description = "RDS instance class"
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "rds_allocated_storage" {
+  description = "Initial storage in GiB"
+  type        = number
+  default     = 20
+}
+
+variable "rds_multi_az" {
+  description = "Run a standby in a second AZ (recommended for prod)"
+  type        = bool
+  default     = false
+}
+
+variable "rds_master_username" {
+  description = "RDS master username"
+  type        = string
+  default     = "postgres"
+}
+
+variable "rds_master_password" {
+  description = "RDS master password (supply via TF_VAR_rds_master_password, not committed). Only used when enable_rds = true."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "rds_deletion_protection" {
+  description = "Block accidental deletion of the DB"
+  type        = bool
+  default     = true
+}
+
+variable "rds_skip_final_snapshot" {
+  description = "Skip the final snapshot on destroy (true only for throwaway data)"
+  type        = bool
+  default     = false
+}
