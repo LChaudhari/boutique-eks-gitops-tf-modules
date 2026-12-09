@@ -81,3 +81,19 @@ rds_multi_az            = false
 rds_master_username     = "myapp"
 rds_deletion_protection = false
 rds_skip_final_snapshot = true
+
+# --- AWS Secrets Manager (app secret ESO syncs into the cluster) ---
+# Placeholder keys with EMPTY values now; add the real values later (console/CLI).
+# Terraform writes these once, then ignores drift so your edits are preserved.
+enable_secrets_manager                  = true
+secrets_manager_secret_name             = "boutique/app-secrets"
+secrets_manager_recovery_window_in_days = 0
+secrets_manager_values = {
+  POSTGRES_DB       = ""
+  POSTGRES_USER     = ""
+  POSTGRES_PASSWORD = ""
+  AUTH_DB_URL       = ""
+  PRODUCTS_DB_URL   = ""
+  ORDERS_DB_URL     = ""
+  USERS_DB_URL      = ""
+}

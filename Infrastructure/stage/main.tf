@@ -67,6 +67,21 @@ module "rds" {
 }
 
 # ---------------------------------------------------------------------------
+# AWS Secrets Manager (optional) — app secret ESO syncs into the cluster.
+# Created with placeholder values; fill the real values later (see module).
+# ---------------------------------------------------------------------------
+module "secrets_manager" {
+  source = "../modules/secrets-manager"
+  count  = var.enable_secrets_manager ? 1 : 0
+
+  name                    = var.secrets_manager_secret_name
+  description             = var.secrets_manager_description
+  secret_values           = var.secrets_manager_values
+  recovery_window_in_days = var.secrets_manager_recovery_window_in_days
+  tags                    = local.common_tags
+}
+
+# ---------------------------------------------------------------------------
 # 3. DNS + TLS certificate (independent; only created when enable_dns = true)
 #    existing Route53 zone; ACM cert + validation records
 # ---------------------------------------------------------------------------

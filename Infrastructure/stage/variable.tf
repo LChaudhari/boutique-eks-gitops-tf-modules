@@ -233,3 +233,34 @@ variable "rds_skip_final_snapshot" {
   type        = bool
   default     = false
 }
+
+# --- AWS Secrets Manager (optional app secret) ---
+variable "enable_secrets_manager" {
+  description = "Create an AWS Secrets Manager secret (modules/secrets-manager) for ESO to sync into the cluster."
+  type        = bool
+  default     = false
+}
+
+variable "secrets_manager_secret_name" {
+  description = "Secret id/name (matches externalSecret.dataFrom.extract.key in the app values, e.g. boutique/app-secrets)"
+  type        = string
+  default     = "boutique/app-secrets"
+}
+
+variable "secrets_manager_description" {
+  description = "Description for the secret"
+  type        = string
+  default     = "App secrets synced into the cluster by External Secrets Operator"
+}
+
+variable "secrets_manager_values" {
+  description = "Initial key/value map (placeholder values OK; fill real values later). Terraform writes this once then ignores drift."
+  type        = map(string)
+  default     = {}
+}
+
+variable "secrets_manager_recovery_window_in_days" {
+  description = "Deletion recovery window in days (0 = delete immediately)"
+  type        = number
+  default     = 7
+}

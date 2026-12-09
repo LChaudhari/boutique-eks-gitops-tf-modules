@@ -42,3 +42,8 @@ output "rds_endpoint" {
   description = "RDS Postgres endpoint hostname (null when enable_rds = false)"
   value       = var.enable_rds ? module.rds[0].db_endpoint : null
 }
+
+output "app_secret_arn" {
+  description = "ARN of the app secret in AWS Secrets Manager (null when enable_secrets_manager = false)"
+  value       = one(module.secrets_manager[*].secret_arn)
+}
