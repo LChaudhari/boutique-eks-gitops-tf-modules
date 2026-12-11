@@ -4,7 +4,6 @@
 # The ApplicationSet turns every helm/apps/*.yaml into one ArgoCD Application.
 # =============================================================================
 appName: boutique
-
 global:
   namespace: boutique
   # ECR host (account + region), shared by all services.
@@ -12,13 +11,11 @@ global:
   # Tag for the 6 BACKEND services — bumped by the boutique-backend repo's CI.
   # The frontend sets its own per-service tag below (bumped by boutique-frontend CI).
   imageTag: fc25bc93b92b0878a9d20cfb996e75beb03a483c
-
 # Plaintext Secret is OFF — credentials come from AWS Secrets Manager (below).
 # To fall back to plaintext-in-git, set enabled: true and add stringData keys.
 secret:
   enabled: false
   name: boutique-secrets
-
 # --- Secrets from AWS Secrets Manager (via External Secrets Operator) ---------
 # ESO reads one AWS SM secret ("boutique/app-secrets") and creates the K8s Secret
 # "boutique-secrets" from its JSON keys, so the services/DB read it unchanged.
@@ -27,20 +24,19 @@ secret:
 externalSecret:
   enabled: true
   secretStoreRef:
-    name: aws-secretsmanager       # matches cluster_secret_store_name in Terraform
+    name: aws-secretsmanager # matches cluster_secret_store_name in Terraform
     kind: ClusterSecretStore
   target:
-    name: boutique-secrets         # same name the services/DB reference
+    name: boutique-secrets # same name the services/DB reference
   dataFrom:
     - extract:
-        key: boutique/app-secrets  # AWS SM secret id holding all the keys as JSON
+        key: boutique/app-secrets # AWS SM secret id holding all the keys as JSON
   # ...or map keys explicitly instead of dataFrom:
   # data:
   #   - secretKey: POSTGRES_PASSWORD
   #     remoteRef:
   #       key: boutique/db
   #       property: password
-
 services:
   - name: gateway
     port: 3001
@@ -56,7 +52,6 @@ services:
       ORDER_SERVICE_URL: http://order-service:3004
       ORDERS_SERVICE_URL: http://orders:3005
       USERS_SERVICE_URL: http://user-service:3006
-
   - name: auth
     port: 3002
     monitored: true
@@ -66,7 +61,6 @@ services:
     envFromSecret:
       - name: DATABASE_URL
         key: AUTH_DB_URL
-
   - name: product-service
     port: 3003
     monitored: true
@@ -76,7 +70,6 @@ services:
     envFromSecret:
       - name: DATABASE_URL
         key: PRODUCTS_DB_URL
-
   - name: order-service
     port: 3004
     monitored: true
@@ -88,7 +81,6 @@ services:
     envFromSecret:
       - name: DATABASE_URL
         key: ORDERS_DB_URL
-
   - name: orders
     port: 3005
     monitored: true
@@ -99,7 +91,6 @@ services:
     envFromSecret:
       - name: DATABASE_URL
         key: ORDERS_DB_URL
-
   - name: user-service
     port: 3006
     monitored: true
@@ -109,14 +100,12 @@ services:
     envFromSecret:
       - name: DATABASE_URL
         key: USERS_DB_URL
-
   - name: frontend
-    tag: 4b69496bdd5005cd976173f504789b98f190a055   # bumped by the boutique-frontend repo CI (independent of backend)
+    tag: 4d7c79efdf01331e765af45602ace60cef779f9c # bumped by the boutique-frontend repo CI (independent of backend)
     port: 3000
     # The boutique-frontend image bakes a RELATIVE /api at build time (its Dockerfile
     # default), so the SPA calls the same host it's served from (ALB -> gateway).
     # No runtime API env needed; it's domain-agnostic.
-
 ingress:
   enabled: true
   name: boutique
@@ -128,10 +117,10 @@ ingress:
     alb.ingress.kubernetes.io/group.name: boutique
     # [DOMAINLESS] plain HTTP. For domain mode, swap for:
     #   '[{"HTTP":80},{"HTTPS":443}]' + ssl-redirect: '443' + set host below.
-    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'                  # For domainless mode, comment it
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]' # For domainless mode, comment it
     # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'  #Uncomment for domain mode
     # alb.ingress.kubernetes.io/ssl-redirect: '443'                          #Uncomment for domain mode
-  host: ""                                                                   # Add your domain here for domain mode, e.g. boutique.example.com
+  host: "" # Add your domain here for domain mode, e.g. boutique.example.com
   rules:
     - path: /api
       pathType: Prefix
@@ -141,13 +130,11 @@ ingress:
       pathType: Prefix
       service: frontend
       port: 3000
-
 # Monitoring ON (kube-prometheus-stack installed via the TF monitoring module).
 # The ServiceMonitor (in the monitoring ns, label release=kube-prometheus-stack)
 # scrapes every service labelled monitored:true on its http port at /metrics.
 serviceMonitor:
   enabled: true
-
 # One baseline NetworkPolicy for every pod in the boutique namespace: default-deny
 # ingress, then allow intra-namespace (service<->service, app->DB), Prometheus
 # scraping, and the ALB. Egress stays open (services reach AWS SM/ECR/DB freely).
@@ -161,21 +148,18 @@ networkPolicy:
   # to your exact vpc_cidr for a tighter policy.
   allowIngressCidrs:
     - 10.0.0.0/8
-
 database:
   enabled: true
-  mode: external                                         # AWS RDS — chart renders NO in-cluster Postgres
-  host: boutique-stage-db.cb4oosas0l3v.us-west-2.rds.amazonaws.com      # <-- your RDS endpoint (informational; real conn = *_DB_URL in the secret)
+  mode: external # AWS RDS — chart renders NO in-cluster Postgres
+  host: boutique-stage-db.cb4oosas0l3v.us-west-2.rds.amazonaws.com # <-- your RDS endpoint (informational; real conn = *_DB_URL in the secret)
   port: 5432
-
   # AWS Secrets Manager: the chart reads a K8s Secret, not AWS SM directly.
   # Sync AWS SM -> a K8s Secret with External Secrets Operator (IRSA), then set
   # secret.enabled=false above and point passwordSecret at that Secret's name:
   # passwordSecret: boutique-db     # <-- the ESO-created Secret (field is passwordSecret, NOT secretName)
   # passwordKey: POSTGRES_PASSWORD  # <-- the key inside that Secret
-    
-  user: postgres                                         # RDS master/app user (used only by the optional seed Job)
-  passwordSecret: boutique-secrets                       # ESO-synced Secret
+  user: postgres # RDS master/app user (used only by the optional seed Job)
+  passwordSecret: boutique-secrets # ESO-synced Secret
   passwordKey: POSTGRES_PASSWORD
   # Services connect via the *_DB_URL keys in boutique/app-secrets, which must
   # point at the RDS host, e.g.
