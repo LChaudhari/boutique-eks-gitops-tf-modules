@@ -10,7 +10,7 @@ global:
   registry: 664418958448.dkr.ecr.us-west-2.amazonaws.com
   # Tag for the 6 BACKEND services — bumped by the boutique-backend repo's CI.
   # The frontend sets its own per-service tag below (bumped by boutique-frontend CI).
-  imageTag: fc25bc93b92b0878a9d20cfb996e75beb03a483c
+  imageTag: 8a0a8d7706d6bb7f2e96a64754a60bd5122c02db
 # Plaintext Secret is OFF — credentials come from AWS Secrets Manager (below).
 # To fall back to plaintext-in-git, set enabled: true and add stringData keys.
 secret:
@@ -31,12 +31,12 @@ externalSecret:
   dataFrom:
     - extract:
         key: boutique/app-secrets # AWS SM secret id holding all the keys as JSON
-  # ...or map keys explicitly instead of dataFrom:
-  # data:
-  #   - secretKey: POSTGRES_PASSWORD
-  #     remoteRef:
-  #       key: boutique/db
-  #       property: password
+        # ...or map keys explicitly instead of dataFrom:
+        # data:
+        #   - secretKey: POSTGRES_PASSWORD
+        #     remoteRef:
+        #       key: boutique/db
+        #       property: password
 services:
   - name: gateway
     port: 3001
