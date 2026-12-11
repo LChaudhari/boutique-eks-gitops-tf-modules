@@ -147,6 +147,12 @@ variable "expose_admin_uis" {
   type        = bool
 }
 
+variable "enable_fluent_bit" {
+  description = "Install aws-for-fluent-bit to ship container logs to CloudWatch Logs"
+  type        = bool
+  default     = false
+}
+
 variable "grafana_admin_password" {
   description = "Grafana admin password (supply via TF_VAR_grafana_admin_password, not committed to tfvars)"
   type        = string

@@ -168,6 +168,13 @@ module "addons" {
   enable_external_secrets   = var.enable_external_secrets
   external_secrets_role_arn = module.eks.external_secrets_role_arn
   cluster_secret_store_name = var.cluster_secret_store_name
+  # metrics-server disabled for now (its chart is on the slow GitHub-asset path and
+  # the app doesn't need it). Set true to install `kubectl top` / HPA support.
+  enable_metrics_server = false
+
+  # Fluent Bit -> CloudWatch Logs (ships container logs). IRSA role from the eks module.
+  enable_fluent_bit   = var.enable_fluent_bit
+  fluent_bit_role_arn = module.eks.fluent_bit_irsa_role_arn
 
   depends_on = [module.eks]
 }
@@ -175,6 +182,10 @@ module "addons" {
 # ---------------------------------------------------------------------------
 # ArgoCD (GitOps), exposed via ALB Ingress / LoadBalancer
 # ---------------------------------------------------------------------------
+# NOTE: ArgoCD is temporarily disabled (deferred — manual Helm deploy first; also
+# its chart download was timing out on this network). To reinstall, uncomment this
+# block AND the argocd_url output in output.tf, then apply.
+/*
 module "argocd" {
   source = "../modules/argocd"
 
@@ -189,10 +200,13 @@ module "argocd" {
 
   depends_on = [module.addons]
 }
+*/
 
 # ---------------------------------------------------------------------------
 # Monitoring: kube-prometheus-stack (Prometheus + Grafana + Alertmanager)
 # ---------------------------------------------------------------------------
+# Enabled 2026-12-11 to match stage. Supply the Grafana admin password out-of-band:
+#   export TF_VAR_grafana_admin_password='choose-a-strong-password'
 module "monitoring" {
   source = "../modules/monitoring"
 

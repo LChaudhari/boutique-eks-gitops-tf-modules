@@ -30,7 +30,7 @@ secret:
 # (Cluster)SecretStore authenticated to AWS via IRSA.
 externalSecret:
   enabled: false
-  apiVersion: external-secrets.io/v1   # use external-secrets.io/v1beta1 on older ESO
+  apiVersion: external-secrets.io/v1beta1   # ESO 0.10.5 serves v1alpha1/v1beta1; switch to external-secrets.io/v1 after upgrading ESO
   refreshInterval: 1h
   secretStoreRef:
     name: ""                           # your (Cluster)SecretStore name

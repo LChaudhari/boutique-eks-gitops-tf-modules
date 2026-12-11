@@ -1,7 +1,9 @@
 # Set by the addons module via the helm_release `set` blocks.
 name: aws-secretsmanager
 region: ""
-apiVersion: external-secrets.io/v1
+# ESO 0.10.5 serves v1alpha1/v1beta1 (the stable v1 API arrived in a later ESO
+# release). Bump this to external-secrets.io/v1 if/when you upgrade ESO.
+apiVersion: external-secrets.io/v1beta1
 serviceAccount:
   name: external-secrets
   namespace: external-secrets

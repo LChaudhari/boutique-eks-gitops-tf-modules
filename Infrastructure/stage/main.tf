@@ -171,6 +171,13 @@ module "addons" {
   enable_external_secrets   = var.enable_external_secrets
   external_secrets_role_arn = module.eks.external_secrets_role_arn
   cluster_secret_store_name = var.cluster_secret_store_name
+  # metrics-server disabled for now (its chart is on the slow GitHub-asset path and
+  # the app doesn't need it). Set true to install `kubectl top` / HPA support.
+  enable_metrics_server = false
+
+  # Fluent Bit -> CloudWatch Logs (ships container logs). IRSA role from the eks module.
+  enable_fluent_bit   = var.enable_fluent_bit
+  fluent_bit_role_arn = module.eks.fluent_bit_irsa_role_arn
 
   depends_on = [module.eks]
 }
@@ -179,6 +186,9 @@ module "addons" {
 # 6. ArgoCD (GitOps), exposed via ALB Ingress / LoadBalancer
 #    (depends on: addons)
 # ---------------------------------------------------------------------------
+# NOTE: ArgoCD is temporarily disabled (deferred — manual Helm deploy first; also
+# Enabled 2026-12-11 for GitOps auto-deploy. The config repo is PRIVATE, so supply
+# a read token out-of-band: export TF_VAR_argocd_repo_password='<github PAT>'.
 module "argocd" {
   source = "../modules/argocd"
 
@@ -191,6 +201,11 @@ module "argocd" {
   expose_via_ingress = var.expose_admin_uis
   enable_tls         = var.enable_dns
 
+  # Private config-repo credential (token via TF_VAR_argocd_repo_password).
+  repo_url      = var.argocd_repo_url
+  repo_username = var.argocd_repo_username
+  repo_password = var.argocd_repo_password
+
   depends_on = [module.addons]
 }
 
@@ -198,6 +213,9 @@ module "argocd" {
 # 7. Monitoring: kube-prometheus-stack (Prometheus + Grafana + Alertmanager)
 #    (depends on: addons)
 # ---------------------------------------------------------------------------
+# Monitoring: kube-prometheus-stack (Prometheus + Grafana + Alertmanager).
+# Enabled 2026-12-11. Supply the Grafana admin password out-of-band:
+#   export TF_VAR_grafana_admin_password='choose-a-strong-password'
 module "monitoring" {
   source = "../modules/monitoring"
 

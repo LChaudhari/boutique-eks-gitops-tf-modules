@@ -18,10 +18,13 @@ output "app_url" {
   value       = var.enable_dns ? "https://${var.domain}" : "http://<get it: kubectl get ingress boutique -n boutique -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'>"
 }
 
+# Disabled with the argocd module (see main.tf). Uncomment when reinstalling.
+/*
 output "argocd_url" {
   description = "ArgoCD URL"
   value       = module.argocd.argocd_url
 }
+*/
 
 output "grafana_url" {
   description = "Grafana URL"

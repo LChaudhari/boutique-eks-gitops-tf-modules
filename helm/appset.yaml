@@ -19,7 +19,7 @@ spec:
   generators:
     - git:
         repoURL: https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git
-        revision: main
+        revision: reusable-terraform-module
         files:
           - path: "helm/apps/*.yaml"
   template:
@@ -31,13 +31,13 @@ spec:
       # repo so the chart can read a valueFile that lives OUTSIDE the chart dir.
       sources:
         - repoURL: https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git
-          targetRevision: main
+          targetRevision: reusable-terraform-module
           path: helm/charts/microservice-app
           helm:
             valueFiles:
               - "$values/helm/apps/{{ .appName }}.yaml"
         - repoURL: https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git
-          targetRevision: main
+          targetRevision: reusable-terraform-module
           ref: values
       destination:
         server: https://kubernetes.default.svc

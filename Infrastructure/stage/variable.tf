@@ -147,6 +147,32 @@ variable "expose_admin_uis" {
   type        = bool
 }
 
+variable "enable_fluent_bit" {
+  description = "Install aws-for-fluent-bit to ship container logs to CloudWatch Logs"
+  type        = bool
+  default     = false
+}
+
+# --- ArgoCD private-repo credential ---
+variable "argocd_repo_url" {
+  description = "HTTPS URL of the private config repo ArgoCD reads (must match helm/appset.yaml repoURL)"
+  type        = string
+  default     = "https://github.com/LChaudhari/boutique-eks-gitops-tf-modules.git"
+}
+
+variable "argocd_repo_username" {
+  description = "Username for the ArgoCD repo credential (GitHub PAT: any non-empty value, e.g. the GitHub username)"
+  type        = string
+  default     = "LChaudhari"
+}
+
+variable "argocd_repo_password" {
+  description = "Read token/PAT for the private config repo. Supply via TF_VAR_argocd_repo_password (do not commit)."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "grafana_admin_password" {
   description = "Grafana admin password (supply via TF_VAR_grafana_admin_password, not committed to tfvars)"
   type        = string

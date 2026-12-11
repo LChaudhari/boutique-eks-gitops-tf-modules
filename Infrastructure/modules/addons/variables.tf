@@ -46,6 +46,12 @@ variable "external_dns_chart_version" {
   default     = "1.14.5"
 }
 
+variable "enable_metrics_server" {
+  description = "Install metrics-server (powers `kubectl top` + HPA). Not required by the app."
+  type        = bool
+  default     = true
+}
+
 variable "metrics_server_chart_version" {
   description = "Helm chart version for metrics-server"
   type        = string
@@ -93,4 +99,41 @@ variable "cluster_secret_store_name" {
   description = "Name of the ClusterSecretStore (referenced by app values' secretStoreRef.name)"
   type        = string
   default     = "aws-secretsmanager"
+}
+
+# --- Fluent Bit -> CloudWatch Logs ---
+variable "enable_fluent_bit" {
+  description = "Install aws-for-fluent-bit (DaemonSet) to ship container logs to CloudWatch Logs"
+  type        = bool
+  default     = false
+}
+
+variable "fluent_bit_role_arn" {
+  description = "IRSA role ARN for Fluent Bit (from the eks module). Trust is scoped to SA amazon-cloudwatch/aws-for-fluent-bit."
+  type        = string
+  default     = ""
+}
+
+variable "fluent_bit_namespace" {
+  description = "Namespace for aws-for-fluent-bit. MUST be amazon-cloudwatch to match the IRSA trust policy."
+  type        = string
+  default     = "amazon-cloudwatch"
+}
+
+variable "fluent_bit_chart_version" {
+  description = "Helm chart version for aws-for-fluent-bit (repo https://aws.github.io/eks-charts)"
+  type        = string
+  default     = "0.1.34"
+}
+
+variable "fluent_bit_log_group_name" {
+  description = "CloudWatch log group for app logs. Empty = /aws/eks/<cluster>/application (auto-created)."
+  type        = string
+  default     = ""
+}
+
+variable "fluent_bit_log_retention_days" {
+  description = "Retention (days) for the Fluent Bit CloudWatch log group"
+  type        = number
+  default     = 30
 }

@@ -51,11 +51,14 @@ resource "kubernetes_namespace_v1" "argocd" {
 # applies to the internal ALB -> argocd-server hop inside the VPC.
 # ---------------------------------------------------------------------------
 resource "helm_release" "argocd" {
-  name       = "argocd"
-  namespace  = kubernetes_namespace_v1.argocd.metadata[0].name
-  repository = "https://argoproj.github.io/argo-helm"
-  chart      = "argo-cd"
-  version    = var.argocd_chart_version
+  name      = "argocd"
+  namespace = kubernetes_namespace_v1.argocd.metadata[0].name
+  # Vendored locally (charts/argo-cd) instead of pulling from argoproj.github.io:
+  # the chart .tgz is served off GitHub's release-asset CDN, whose body-GET times
+  # out on this network (same issue ESO hit). Installing from the on-disk path
+  # avoids any download. version is pinned by the vendored Chart.yaml
+  # (var.argocd_chart_version). To update: re-pull that version into charts/.
+  chart = "${path.module}/charts/argo-cd"
 
   create_namespace = false
 
@@ -83,4 +86,31 @@ resource "helm_release" "argocd" {
       }
     })
   ]
+}
+
+# ---------------------------------------------------------------------------
+# Repository credential for the PRIVATE config repo. ArgoCD discovers any Secret
+# in its namespace labelled argocd.argoproj.io/secret-type: repository and uses
+# it for both the ApplicationSet git generator and the Application sources that
+# point at this repo URL. Created only when a token is supplied.
+# ---------------------------------------------------------------------------
+resource "kubernetes_secret_v1" "config_repo" {
+  count = var.repo_password != "" ? 1 : 0
+
+  metadata {
+    name      = "boutique-config-repo"
+    namespace = kubernetes_namespace_v1.argocd.metadata[0].name
+    labels = {
+      "argocd.argoproj.io/secret-type" = "repository"
+    }
+  }
+
+  data = {
+    type     = "git"
+    url      = var.repo_url
+    username = var.repo_username
+    password = var.repo_password
+  }
+
+  depends_on = [helm_release.argocd]
 }

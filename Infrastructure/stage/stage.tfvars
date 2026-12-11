@@ -1,7 +1,7 @@
 region      = "us-west-2"
 environment = "stage"
 project     = "boutique-microservices"
-owner       = "platform-team"
+owner       = "amazatic"
 
 # --- Networking ---
 vpc_name = "boutique-stage-vpc"
@@ -66,19 +66,23 @@ hosted_zone_name = ""
 expose_admin_uis = true
 # grafana_admin_password supplied via TF_VAR_grafana_admin_password (do not commit secrets)
 
+# --- Logging: ship container logs to CloudWatch via Fluent Bit ---
+# Flip to true to install the aws-for-fluent-bit DaemonSet; false = off (no log shipping).
+enable_fluent_bit = false
+
 # --- RDS (managed Postgres) ---
 # Set enable_rds = true to have Terraform create the DB in private subnets,
 # reachable only from the EKS nodes. Supply the password out-of-band:
 #   export TF_VAR_rds_master_password='choose-a-strong-password'
 # Reuse that same password in the app's AWS Secrets Manager DSN (POSTGRES_URL).
-enable_rds              = false
-rds_identifier          = "myapp-stage-db"
-rds_db_name             = "myapp"
+enable_rds              = true
+rds_identifier          = "boutique-stage-db"
+rds_db_name             = "postgres"
 rds_engine_version      = "16"
 rds_instance_class      = "db.t4g.micro"
 rds_allocated_storage   = 20
 rds_multi_az            = false
-rds_master_username     = "myapp"
+rds_master_username     = "postgres"
 rds_deletion_protection = false
 rds_skip_final_snapshot = true
 

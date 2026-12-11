@@ -66,6 +66,10 @@ hosted_zone_name = ""
 expose_admin_uis = true
 # grafana_admin_password supplied via TF_VAR_grafana_admin_password (do not commit secrets)
 
+# --- Logging: ship container logs to CloudWatch via Fluent Bit ---
+# Flip to true to install the aws-for-fluent-bit DaemonSet; false = off (no log shipping).
+enable_fluent_bit = false
+
 # --- RDS (managed Postgres) ---
 # Set enable_rds = true to have Terraform create the DB in private subnets,
 # reachable only from the EKS nodes. Supply the password out-of-band:

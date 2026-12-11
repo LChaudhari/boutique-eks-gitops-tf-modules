@@ -23,15 +23,18 @@ resource "aws_security_group" "this" {
   tags        = merge(var.tags, { Name = "${var.identifier}-rds-sg" })
 }
 
+# count (not for_each) because the SG ids come from the EKS module and are only
+# known at apply time; for_each keys must be known at plan time, count only needs
+# the list length (known).
 resource "aws_vpc_security_group_ingress_rule" "db_from_cluster" {
-  for_each = toset(var.allowed_security_group_ids)
+  count = length(var.allowed_security_group_ids)
 
   security_group_id            = aws_security_group.this.id
   description                  = "Postgres from EKS cluster security group"
   from_port                    = var.port
   to_port                      = var.port
   ip_protocol                  = "tcp"
-  referenced_security_group_id = each.value
+  referenced_security_group_id = var.allowed_security_group_ids[count.index]
 }
 
 resource "aws_vpc_security_group_egress_rule" "all" {

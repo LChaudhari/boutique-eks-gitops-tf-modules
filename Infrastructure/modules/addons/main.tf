@@ -77,9 +77,11 @@ resource "helm_release" "external_secrets" {
   name             = "external-secrets"
   namespace        = var.external_secrets_namespace
   create_namespace = true
-  repository       = "https://charts.external-secrets.io"
-  chart            = "external-secrets"
-  version          = var.external_secrets_chart_version
+  # Vendored locally (charts/external-secrets) instead of pulling from
+  # charts.external-secrets.io: the chart .tgz is served off GitHub's release-asset
+  # CDN, whose body-GET times out on this network. Installing from the on-disk path
+  # avoids any download. To update: re-pull that version into charts/ and bump here.
+  chart = "${path.module}/charts/external-secrets"
 
   values = [
     yamlencode({
@@ -132,11 +134,55 @@ resource "helm_release" "cluster_secret_store" {
 # metrics-server — powers `kubectl top` and the Horizontal Pod Autoscaler.
 # ---------------------------------------------------------------------------
 resource "helm_release" "metrics_server" {
+  count = var.enable_metrics_server ? 1 : 0
+
   name       = "metrics-server"
   namespace  = "kube-system"
   repository = "https://kubernetes-sigs.github.io/metrics-server/"
   chart      = "metrics-server"
   version    = var.metrics_server_chart_version
+}
+
+# ---------------------------------------------------------------------------
+# Fluent Bit -> CloudWatch Logs (aws-for-fluent-bit DaemonSet).
+# Reads /var/log/containers/* on each node and ships to CloudWatch. The SA name
+# and namespace are fixed (amazon-cloudwatch/aws-for-fluent-bit) to satisfy the
+# fluent_bit IRSA trust policy in the eks module.
+# ---------------------------------------------------------------------------
+resource "helm_release" "aws_for_fluent_bit" {
+  count = var.enable_fluent_bit ? 1 : 0
+
+  name             = "aws-for-fluent-bit"
+  namespace        = var.fluent_bit_namespace
+  create_namespace = true
+  repository       = "https://aws.github.io/eks-charts"
+  chart            = "aws-for-fluent-bit"
+  version          = var.fluent_bit_chart_version
+
+  values = [
+    yamlencode({
+      serviceAccount = {
+        create = true
+        name   = "aws-for-fluent-bit"
+        annotations = {
+          "eks.amazonaws.com/role-arn" = var.fluent_bit_role_arn
+        }
+      }
+
+      # Ship to CloudWatch Logs; disable the chart's other outputs.
+      cloudWatchLogs = {
+        enabled          = true
+        region           = var.region
+        logGroupName     = coalesce(var.fluent_bit_log_group_name, "/aws/eks/${var.cluster_name}/application")
+        autoCreateGroup  = true
+        logRetentionDays = var.fluent_bit_log_retention_days
+        logStreamPrefix  = "${var.cluster_name}-"
+      }
+      firehose      = { enabled = false }
+      kinesis       = { enabled = false }
+      elasticsearch = { enabled = false }
+    })
+  ]
 }
 
 # ---------------------------------------------------------------------------

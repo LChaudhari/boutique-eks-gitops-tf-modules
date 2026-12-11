@@ -178,8 +178,7 @@ flowchart TD
     S3 --> S8
     S7 --> S10
     S8 --> S9 --> S10 --> S11
-    S6 --> S10
-
+    S6 --> S10                                                              
     style S5 fill:#e8f0fe,stroke:#4285f4
     style S6 fill:#e8f0fe,stroke:#4285f4
     style S7 fill:#fff4e5,stroke:#f59e0b

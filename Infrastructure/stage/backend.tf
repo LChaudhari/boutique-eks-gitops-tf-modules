@@ -2,11 +2,11 @@ terraform {
   required_version = ">= 1.10"
 
   backend "s3" {
-    bucket       = "terraform-statefile-amazatic"
-    key          = "devops-k8s/stage/terraform.tfstate"
-    region       = "us-west-2"
-    encrypt      = true
-    use_lockfile = true # S3-native state locking (no DynamoDB table needed)
+    bucket  = "terraform-statefile-amazatic"
+    key     = "devops-k8s/stage/terraform.tfstate"
+    region  = "us-west-2"
+    encrypt = true
+    # use_lockfile = true # S3-native state locking (no DynamoDB table needed)
   }
 
   required_providers {
